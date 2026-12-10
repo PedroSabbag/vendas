@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle Taleme - Sabbag</title>
+<meta name="claude:search" content="Contador de vendas para uma banca de taleme em festival. Registra as quantidades vendidas e mostra quantos restam de 400.">
+<style>
+:root{box-sizing:border-box;--bg:#fbf6ec;--fg:#2b1d12;--box:#fff;--ac:#8a3b12;--on:#fff;--ln:#d9c7aa;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1d1611;--fg:#f6ead8;--box:#2a2019;--ac:#e8a85c;--on:#1d1611;--ln:#4d3b2b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d1611;--fg:#f6ead8;--box:#2a2019;--ac:#e8a85c;--on:#1d1611;--ln:#4d3b2b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:430px;margin:auto;padding:16px;text-align:center}
+h1{font-size:20px;margin:0 0 8px}
+#resta{font-size:88px;font-weight:800;color:var(--ac);line-height:1}
+progress{width:100%;height:14px;accent-color:var(--ac)}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.two{grid-template-columns:1fr 1fr}
+button,input{font:inherit;font-weight:700;padding:16px 4px;border:2px solid var(--ln);border-radius:10px;background:var(--box);color:var(--fg);min-width:0}
+button[aria-pressed=true],.add{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.add{font-size:24px}
+input{grid-column:span 3;text-align:center}
+ul{list-style:none;padding:0;text-align:left}
+li{padding:8px 0;border-bottom:1px solid var(--ln)}
+</style>
+</head>
+<body>
+<main>
+<h1>Taleme - Sabbag</h1>
+<div id="resta">400</div>
+<div>restantes de 400</div>
+<progress id="bar" max="400" value="0"></progress>
+<div class="g"><button class="add">1</button><button class="add">2</button><button class="add">3</button><button class="add">5</button></div>
+<div class="g"><input id="qtd" type="number" min="1" inputmode="numeric" placeholder="Outra quantidade" aria-label="Outra quantidade"><button id="ok">Vender</button></div>
+<p id="msg" role="status">Toque na quantidade para registrar a venda.</p>
+<p id="tot"></p>
+<div class="g two"><button id="undo">Desfazer última</button><button id="zerar">Zerar tudo</button></div>
+<ul id="hist"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='taleme';
+let v=[],confirma=false;
+try{v=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const soma=()=>v.reduce((s,x)=>s+x.q,0);
+function draw(){
+  const s=soma();
+  $('resta').textContent=400-s;$('bar').value=s;
+  $('tot').textContent=`Vendidos: ${s}`;
+  $('hist').innerHTML=v.slice(-10).reverse().map(x=>`<li>${x.h}: ${+x.q}</li>`).join('');
+}
+function save(m){
+  try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){m+=' Atenção: não foi possível salvar neste aparelho.'}
+  $('msg').textContent=m;draw();
+}
+function vender(q){
+  if(!Number.isInteger(q)||q<1)return $('msg').textContent='Digite uma quantidade válida.';
+  if(q>400-soma())return $('msg').textContent=`Só restam ${400-soma()}.`;
+  v.push({q,h:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
+  save(`Vendido: ${q}.`);
+}
+document.querySelectorAll('.add').forEach(b=>b.onclick=()=>vender(+b.textContent));
+$('ok').onclick=()=>{vender(+$('qtd').value);$('qtd').value=''};
+$('undo').onclick=()=>{const x=v.pop();save(x?`Venda de ${x.q} desfeita.`:'Nada para desfazer.')};
+$('zerar').onclick=()=>{
+  if(!confirma){confirma=true;$('zerar').textContent='Confirmar zerar';setTimeout(()=>{confirma=false;$('zerar').textContent='Zerar tudo'},3000);return}
+  confirma=false;$('zerar').textContent='Zerar tudo';v=[];save('Vendas zeradas.');
+};
+draw();
+</script>
+</body>
+</html>
